@@ -2,7 +2,7 @@ use axum::{
     routing::{get, post},
     Router,
 };
-use biscuit_auth::{macros::biscuit, KeyPair};
+use biscuit_auth::{macros::biscuit, PrivateKey};
 use reqwest::{multipart, Client};
 use serde_json::json;
 use std::env;
@@ -14,7 +14,7 @@ fn get_build() -> Option<String> {
     env::var("BUILD").ok()
 }
 
-fn generate_test_token(keypair: &KeyPair) -> String {
+fn generate_test_token(private_key: &PrivateKey) -> String {
     let in_an_hour = SystemTime::now() + std::time::Duration::from_secs(60 * 60);
 
     let builder = biscuit!(
@@ -25,7 +25,7 @@ fn generate_test_token(keypair: &KeyPair) -> String {
         expiration = in_an_hour,
     );
 
-    let token = builder.build(keypair).unwrap();
+    let token = builder.build(private_key).unwrap();
     token.to_base64().unwrap()
 }
 
@@ -168,9 +168,9 @@ async fn integration_test_suite() {
         .with_env_filter("info,chromiumoxide::handler=error")
         .try_init();
 
-    let keypair = KeyPair::new();
+    let private_key = PrivateKey::new();
     let auth = Auth {
-        public_key: keypair.public(),
+        public_key: private_key.public(),
     };
 
     // Launch browser once for the whole suite
@@ -190,7 +190,7 @@ async fn integration_test_suite() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let base_url = format!("http://127.0.0.1:{}", port);
-    let token = generate_test_token(&keypair);
+    let token = generate_test_token(&private_key);
 
     let server_task = tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();

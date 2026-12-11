@@ -1,6 +1,6 @@
 use axum::{extract::FromRequestParts, http::request::Parts};
 use biscuit_auth::{
-    macros::rule, AuthorizerBuilder, AuthorizerLimits, Biscuit, KeyPair, PrivateKey, PublicKey,
+    macros::rule, AuthorizerBuilder, AuthorizerLimits, Biscuit, PrivateKey, PublicKey,
 };
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,9 +16,8 @@ impl Auth {
         let private_key_str = std::env::var("BISCUIT_PRIVATE_KEY")
             .map_err(|e| format!("BISCUIT_PRIVATE_KEY environment variable is not set: {}", e))?;
         let private_key: PrivateKey = private_key_str.parse()?;
-        let keypair = KeyPair::from(&private_key);
         Ok(Self {
-            public_key: keypair.public(),
+            public_key: private_key.public(),
         })
     }
 }
@@ -78,6 +77,7 @@ pub(crate) fn authorize_request(
         max_facts: 1000,
         max_iterations: 100,
         max_time: Duration::from_micros(100_000),
+        ..AuthorizerLimits::default()
     };
 
     authorizer.authorize_with_limits(limits).map_err(|e| {
